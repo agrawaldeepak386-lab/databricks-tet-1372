@@ -1,0 +1,20 @@
+# Task 12 - app configuration for the TravelCo Travel & Hospitality
+# Intelligence Assistant. The endpoint name is READ FROM THIS CONFIGURATION by
+# app.py (env var SERVING_ENDPOINT_NAME); no endpoint name and no tokens are
+# hardcoded in the code.
+# Run Streamlit properly (bare `python app.py` never starts the server).
+# Databricks Apps serves the app on port 8000; bind to 0.0.0.0.
+command:
+  - streamlit
+  - run
+  - app.py
+  - --server.port
+  - "8000"
+  - --server.address
+  - 0.0.0.0
+  - --server.headless
+  - "true"
+
+env:
+  - name: SERVING_ENDPOINT_NAME
+    value: travelco-travel-assistant
