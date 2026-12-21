@@ -1,0 +1,16 @@
+# Declarative Automation Bundle - travel/hospitality TET platform (Task 6)
+# Root of the Git project; notebook sources live under notebooks/.
+bundle:
+  name: travel_hospitality_tet
+
+include:
+  - resources/*.yml
+
+variables:
+  warehouse_id:
+    default: 'b36994e7e5b7151a'  # serverless SQL warehouse used by the SQL notebooks
+
+targets:
+  dev:
+    default: true
+    mode: development
