@@ -246,9 +246,30 @@ def search_policies_tool(query):
     err = _validate_query(query)
     if err:
         return err
+    q = query.strip()
     try:
-        rows = _run_sql(
-            f"SELECT * FROM dev.ai.search_policies({_esc(query.strip())})")
+        if spark is not None:
+            # notebooks (any context with a Spark session): UC function 10.3
+            rows = _run_sql(f"SELECT * FROM dev.ai.search_policies({_esc(q)})")
+        else:
+            # Model Serving: ai_query inside the UC function calls the
+            # system.ai model service, which the endpoint's hidden system
+            # service principal cannot see (RESOURCE_DOES_NOT_EXIST). Instead
+            # compute the embedding by invoking the foundation-model serving
+            # endpoint directly (access granted at deploy time through the
+            # DatabricksServingEndpoint resource declared in log_model), then
+            # run the same vector_search SQL the UC function runs.
+            from databricks.sdk import WorkspaceClient
+            emb = WorkspaceClient().api_client.do(
+                "POST", "/serving-endpoints/databricks-gte-large-en/invocations",
+                body={"input": [q]})
+            vec = emb["data"][0]["embedding"]
+            rows = _run_sql(
+                "SELECT chunk_id, document_id, document_title, section_heading, "
+                "page_number, chunk_text, search_score AS score "
+                "FROM vector_search(index => 'dev.ai.policy_chunks_index', "
+                f"query_vector => from_json({_esc(json.dumps(vec))}, 'ARRAY<FLOAT>'), "
+                "num_results => 5)")
     except Exception as e:
         return _tool_error("TOOL_FAILURE", f"search_policies call failed: {type(e).__name__}: {str(e)[:400]}")
     return {"status": "ok", "tool": "search_policies",
